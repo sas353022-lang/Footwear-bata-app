@@ -1,1 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43">
+<title>Footwear QC Inspector</title>
+<style>
+:root{--navy:#102a43;--blue:#1769aa;--bg:#f2f5f8;--line:#d8e0e8;--green:#16834a;--red:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#172b4d}
+header{background:var(--navy);color:white;padding:16px 14px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0 0 6px}
+header small{opacity:.9}
+main{max-width:1000px;margin:auto;padding:12px}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:13px;margin:0 0 12px;box-shadow:0 1px 3px #102a4310}
+h2{font-size:17px;margin:0 0 12px;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+label{font-size:12px;font-weight:bold;color:#526579;display:block;margin-bottom:4px}
+input,select{width:100%;padding:10px;border:1px solid #bdc9d5;border-radius:8px;font-size:15px;background:white;color:#172b4d}
+.clock{font-size:24px;font-weight:bold;color:var(--green);font-variant-numeric:tabular-nums}
+.muted{font-size:12px;color:#60758a}
+button{border:0;border-radius:8px;padding:10px 12px;font-size:14px;font-weight:bold;background:var(--blue);color:white;cursor:pointer}
+button:active{opacity:.8}
+.secondary{background:#526579}
+.danger{background:var(--red)}
+.success{background:var(--green)}
+.actions{display:flex;flex-wrap:wrap;gap:7px}
+.category{border:1px solid var(--line);border-radius:10px;margin:9px 0;overflow:hidden}
+.cathead{background:#eaf1f7;padding:10px;font-weight:bold;color:var(--navy)}
+.defect{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center;padding:9px 10px;border-top:1px solid #edf1f5}
+.defect button{min-width:42px;padding:8px}
+.count{font-size:17px;font-weight:bold;min-width:28px;text-align:center;font-variant-numeric:tabular-nums}
+.defectname{font-size:14px}
+.hours{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.hour{background:#edf3f8;color:var(--navy);border:1px solid #d3dfe9;padding:10px 4px}
+.hour b{display:block;font-size:17px}
+.hour small{font-size:11px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 6px;border-bottom:1px solid #e4eaf0;text-align:left}
+th{background:#edf3f8}
+.scroll{overflow:auto;max-height:380px}
+.hidden{display:none}
+.empty{padding:15px;color:#60758a;text-align:center}
+@media(min-width:650px){
+.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hours{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Footwear QC Inspector</h1>
+<small>Hourly Defect Punch Monitor</small>
+</header>
+<main>
 
+<section class="card">
+<div class="clock" id="clock">--:--:--</div>
+<div id="today" class="muted"></div>
+</section>
+
+<section class="card">
+<h2>Inspection Information</h2>
+<div class="grid">
+<div><label>Inspector Name</label><input id="inspector" placeholder="Inspector name"></div>
+<div><label>Article / Style</label><input id="article" placeholder="Article number"></div>
+<div><label>Color</label><input id="color" placeholder="Color"></div>
+<div><label>Size</label><input id="size" placeholder="Size"></div>
+<div><label>Factory / Line / Batch</label><input id="line" placeholder="Factory, line or batch"></div>
+<div><label>Pairs Inspected</label><input id="pairs" type="number" min="0" placeholder="0"></div>
+</div>
+<div class="muted" style="margin-top:8px">Inspection details are saved on this device.</div>
+</section>
+
+<section class="card">
+<h2>Daily Summary</h2>
+<div class="grid">
+<div><label>Total Punches</label><div class="clock" id="total">0</div></div>
+<div><label>Active Hours</label><div class="clock" id="active">0</div></div>
+<div><label>Average Interval</label><div class="clock" id="avg">—</div></div>
+</div>
+<div class="muted" id="perhour">Punches per active hour: 0</div>
+</section>
+
+<section class="card">
+<h2>Defect Counters</h2>
+<div class="muted">Press + to record a defect. − removes the latest matching punch. Tap the count to view timestamps.</div>
+<div id="defects"></div>
+</section>
+
+<section class="card">
+<h2>Hourly Folders (00–23)</h2>
+<div class="hours" id="hours"></div>
+</section>
+
+<section class="card hidden" id="detail">
+<h2 id="detailTitle">Punch Details</h2>
+<div class="actions" style="margin-bottom:8px">
+<button class="secondary" onclick="closeDetail()">Close Details</button>
+</div>
+<div class="scroll">
+<table>
+<thead><tr><th>#</th><th>Date & Time</th><th>Interval from previous same defect</th></tr></thead>
+<tbody id="detailRows"></tbody>
+</table>
+</div>
+</section>
+
+<section class="card">
+<h2>Daily Report & Punch History</h2>
+<div class="actions">
+<button onclick="showReport()">View Report</button>
+<button class="success" onclick="exportExcel()">Download Excel Report</button>
+<button class="secondary" onclick="exportCSV()">Download CSV History</button>
+<button class="secondary" onclick="copyReport()">Copy Report</button>
+</div>
+<div id="report" class="hidden" style="margin-top:12px"></div>
+</section>
+
+<section class="card">
+<h2>Inspection Controls</h2>
+<div class="actions">
+<button class="danger" onclick="newInspection()">New Inspection</button>
+<button class="secondary" onclick="backupJSON()">Backup Data (JSON)</button>
+<label style="display:inline-flex;align-items:center;gap:6px;margin:0;background:#526579;color:white;padding:9px 12px;border-radius:8px">
+Restore Backup <input type="file" accept=".json,application/json" style="width:145px;color:white" onchange="restoreJSON(event)">
+</label>
+</div>
+<p class="muted">Data is saved in this browser/device. Back up before clearing app data or uninstalling.</p>
+</section>
+
+</main>
+
+<script>
+const categories = {
+"CUT":["Upper Cut","Toe Cut","Quarter Cut","Lining Cut","Other Cut"],
+"UPPER DAMAGE":["Upper Damage","Leather Damage","Scratch / Scuff","Wrinkle Damage","Other Upper Damage"],
+"STITCHING":["Open Stitch","Broken Stitch","Skip Stitch","Uneven Stitch","Wrong Stitch","Loose Thread","Needle Damage","Other Stitching"],
+"LASTING DAMAGE":["Damage During Lasting","Lasting Tool Damage","Upper Damage During Lasting","Other Lasting Damage"],
+"LASTING DEFECT":["Bad Lasting","Toe Shape","Heel Shape","Loose Upper","Upper Misalignment","Wrinkle Lasting","Other Lasting Defect"],
+"SOLE DEFECT":["Sole Bonding","Sole Gap","Sole Damage","Wrong Sole","Sole Alignment","Other Sole Defect"],
+"BOTTOM DEFECT":["Bottom Dirty","Bottom Mark","Bottom Damage","Heel Defect","Other Bottom Defect"],
+"FINISHING":["Glue Marks","Poor Finishing","Polishing Defect","Burn / Heat Mark","Color Variation","Other Finishing"],
+"CLEANING":["Dirty Shoe","Glue Cleaning","Dust","Ink / Mark","Other Cleaning"],
+"MATERIAL":["Wrong Material","Material Shade","Leather Defect","Fabric Defect","Other Material"],
+"COMPONENT":["Wrong Component","Logo Defect","Accessory Missing","Wrong Eyelet","Wrong Lace","Other Component"]
+};
+
+const STORE="footwear_qc_singlefile_v1";
+let data=load();
+
+function blank(){
+return {info:{inspector:"",article:"",color:"",size:"",line:"",pairs:""},records:[]}
+}
+function load(){
+try{return JSON.parse(localStorage.getItem(STORE))||blank()}
+catch(e){return blank()}
+}
+function save(){
+try{localStorage.setItem(STORE,JSON.stringify(data))}
+catch(e){alert("Storage full or unavailable. Please create a backup.")}
+}
+function todayKey(){
+let d=new Date();
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")
+}
+function todayRecords(){
+return data.records.filter(r=>r.date===todayKey()).sort((a,b)=>a.ts-b.ts)
+}
+function stamp(ts){return new Date(ts).toLocaleString()}
+function duration(ms){
+if(ms==null||!isFinite(ms))return "—";
+let s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60);
+s%=60;m%=60;
+return h?`${h}h ${m}m ${s}s`:m?`${m}m ${s}s`:`${s}s`
+}
+function key(cat,name){return cat+"||"+name}
+function countToday(cat,name){
+return todayRecords().filter(r=>r.category===cat&&r.defect===name).length
+}
+function punch(cat,name){
+let now=new Date();
+data.records.push({id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),date:todayKey(),ts:now.getTime(),category:cat,defect:name,hour:String(now.getHours()).padStart(2,"0")});
+save();render()
+}
+function unpunch(cat,name){
+let arr=data.records.filter(r=>r.category===cat&&r.defect===name).sort((a,b)=>b.ts-a.ts);
+if(!arr.length)return;
+let r=arr[0];
+if(!confirm("Remove the latest "+name+" punch?"))return;
+data.records=data.records.filter(x=>x.id!==r.id);
+save();render()
+}
+function renderDefects(){
+let root=document.getElementById("defects");
+root.innerHTML="";
+for(let [cat,names] of Object.entries(categories)){
+let box=document.createElement("div");box.className="category";
+let head=document.createElement("div");head.className="cathead";head.textContent=cat;box.appendChild(head);
+for(let name of names){
+let row=document.createElement("div");row.className="defect";
+let nm=document.createElement("div");nm.className="defectname";nm.textContent=name;
+let minus=document.createElement("button");minus.className="danger";minus.textContent="−";minus.onclick=()=>unpunch(cat,name);
+let count=document.createElement("button");count.className="count secondary";count.textContent=countToday(cat,name);count.title="View punch times";count.onclick=()=>showDefect(cat,name);
+let plus=document.createElement("button");plus.textContent="+";plus.className="success";plus.onclick=()=>punch(cat,name);
+row.append(nm,minus,count,plus);box.appendChild(row)
+}
+root.appendChild(box)
+}
+}
+function renderHours(){
+let root=document.getElementById("hours");root.innerHTML="";
+for(let h=0;h<24;h++){
+let hh=String(h).padStart(2,"0"),arr=todayRecords().filter(r=>r.hour===hh);
+let b=document.createElement("button");b.className="hour";
+b.innerHTML=`<b>${hh}:00</b><small>${arr.length} Punches</small>`;
+b.onclick=()=>showHour(hh);root.appendChild(b)
+}
+}
+function renderSummary(){
+let a=todayRecords(),hours=new Set(a.map(r=>r.hour)),intervals=[],seen={};
+for(let r of a){let k=key(r.category,r.defect);if(seen[k])intervals.push(r.ts-seen[k]);seen[k]=r.ts}
+let avg=intervals.length?intervals.reduce((x,y)=>x+y,0)/intervals.length:null;
+document.getElementById("total").textContent=a.length;
+document.getElementById("active").textContent=hours.size;
+document.getElementById("avg").textContent=avg==null?"—":duration(avg);
+document.getElementById("perhour").textContent="Punches per active hour: "+(hours.size?(a.length/hours.size).toFixed(2):"0")
+}
+function render(){
+renderDefects();renderHours();renderSummary();
+for(let id of ["inspector","article","color","size","line","pairs"]){
+let el=document.getElementById(id);
+if(document.activeElement!==el)el.value=data.info[id]||""
+}
+}
+function saveInfo(){
+for(let id of ["inspector","article","color","size","line","pairs"])data.info[id]=document.getElementById(id).value;
+save()
+}
+["inspector","article","color","size","line","pairs"].forEach(id=>document.getElementById(id).addEventListener("input",saveInfo));
+
+function showDefect(cat,name){
+let a=todayRecords().filter(r=>r.category===cat&&r.defect===name);
+showDetails(cat+" — "+name,a)
+}
+function showHour(h){
+let a=todayRecords().filter(r=>r.hour===h);
+showDetails("Hour "+h+" — "+a.length+" Punches",a)
+}
+function showDetails(title,arr){
+document.getElementById("detail").classList.remove("hidden");
+document.getElementById("detailTitle").textContent=title;
+let body=document.getElementById("detailRows");body.innerHTML="";
+arr.forEach((r,i)=>{
+let prev=todayRecords().filter(x=>x.category===r.category&&x.defect===r.defect&&x.ts<r.ts).sort((a,b)=>b.ts-a.ts)[0];
+let tr=document.createElement("tr");
+[i+1,stamp(r.ts),prev?duration(r.ts-prev.ts):"First punch"].forEach(v=>{
+let td=document.createElement("td");td.textContent=v;tr.appendChild(td)
+});
+body.appendChild(tr)
+});
+if(!arr.length)body.innerHTML='<tr><td colspan="3" class="empty">No punches recorded.</td></tr>';
+document.getElementById("detail").scrollIntoView({behavior:"smooth"})
+}
+function closeDetail(){document.getElementById("detail").classList.add("hidden")}
+
+function reportText(){
+saveInfo();
+let a=todayRecords(),lines=["FOOTWEAR QC INSPECTION REPORT","Date: "+todayKey(),"Inspector: "+data.info.inspector,"Article: "+data.info.article,"Color: "+data.info.color,"Size: "+data.info.size,"Factory/Line/Batch: "+data.info.line,"Pairs Inspected: "+data.info.pairs,"Total Punches: "+a.length,"","DEFECT SUMMARY"];
+for(let [cat,names] of Object.entries(categories)){
+for(let n of names){let c=a.filter(r=>r.category===cat&&r.defect===n).length;if(c)lines.push(cat+" | "+n+": "+c)}
+}
+lines.push("","HOURLY SUMMARY");
+for(let h=0;h<24;h++){let hh=String(h).padStart(2,"0"),c=a.filter(r=>r.hour===hh).length;lines.push(hh+":00 - "+c+" punches")}
+lines.push("","PUNCH HISTORY");
+a.forEach(r=>lines.push(stamp(r.ts)+" | "+r.hour+":00 | "+r.category+" | "+r.defect));
+return lines.join("\n")
+}
+function showReport(){
+let el=document.getElementById("report");el.classList.remove("hidden");el.innerHTML="";
+let pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.style.fontSize="12px";pre.textContent=reportText();el.appendChild(pre)
+}
+async function copyReport(){
+try{await navigator.clipboard.writeText(reportText());alert("Report copied.")}
+catch(e){alert("Copy is not supported here. Use the Backup or CSV option.")}
+}
+function download(name,content,type){
+let blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");
+a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)
+}
+function csvCell(v){return '"'+String(v??"").replace(/"/g,'""')+'"'}
+function exportCSV(){
+let rows=[["Date","Time","Timestamp","Hour","Category","Defect","Inspector","Article","Color","Size","Line/Batch","Pairs Inspected"]];
+todayRecords().forEach(r=>rows.push([r.date,new Date(r.ts).toLocaleTimeString(),r.ts,r.hour,r.category,r.defect,data.info.inspector,data.info.article,data.info.color,data.info.size,data.info.line,data.info.pairs]));
+download("Footwear_QC_Punch_History_"+todayKey()+".csv","\ufeff"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n"),"text/csv;charset=utf-8")
+}
+function xmlEscape(v){
+return String(v??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;")
+}
+function sheet(name,rows){
+return `<Worksheet ss:Name="${xmlEscape(name)}"><Table>${rows.map(row=>"<Row>"+row.map(v=>`<Cell><Data ss:Type="${typeof v==="number"?"Number":"String"}">${xmlEscape(v)}</Data></Cell>`).join("")+"</Row>").join("")}</Table></Worksheet>`
+}
+function exportExcel(){
+saveInfo();let a=todayRecords(),sheets=[];
+let info=[["Field","Value"],["Date",todayKey()],["Inspector",data.info.inspector],["Article / Style",data.info.article],["Color",data.info.color],["Size",data.info.size],["Factory / Line / Batch",data.info.line],["Pairs Inspected",data.info.pairs],["Total Punches",a.length]];
+sheets.push(sheet("Inspection Info",info));
+for(let h=0;h<24;h++){
+let hh=String(h).padStart(2,"0"),rr=[["Category","Defect","Count","Punch Times"]];
+for(let [cat,names] of Object.entries(categories))for(let n of names){let found=a.filter(r=>r.hour===hh&&r.category===cat&&r.defect===n);if(found.length)rr.push([cat,n,found.length,found.map(r=>new Date(r.ts).toLocaleTimeString()).join(" | ")])}
+sheets.push(sheet(hh+" Hour",rr))
+}
+let summary=[["Category","Defect","Count"]];
+for(let [cat,names] of Object.entries(categories))for(let n of names){let c=a.filter(r=>r.category===cat&&r.defect===n).length;if(c)summary.push([cat,n,c])}
+sheets.push(sheet("Defect Summary",summary));
+let timing=[["Date","Time","Category","Defect","Interval from previous same defect"]];
+a.forEach(r=>{let prev=a.filter(x=>x.category===r.category&&x.defect===r.defect&&x.ts<r.ts).sort((x,y)=>y.ts-x.ts)[0];timing.push([r.date,new Date(r.ts).toLocaleTimeString(),r.category,r.defect,prev?duration(r.ts-prev.ts):"First punch"])});
+sheets.push(sheet("Punch Timing",timing));
+let hist=[["Date","Timestamp","Time","Hour","Category","Defect"]];
+a.forEach(r=>hist.push([r.date,r.ts,new Date(r.ts).toLocaleTimeString(),r.hour,r.category,r.defect]));
+sheets.push(sheet("Punch History",hist));
+let xml=`<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">${sheets.join("")}</Workbook>`;
+download("Footwear_QC_Hourly_Report_"+todayKey()+".xls",xml,"application/vnd.ms-excel;charset=utf-8")
+}
+function newInspection(){
+if(!confirm("Start a new inspection? Existing punches will remain in history, but the inspection information will be cleared."))return;
+data.info={inspector:"",article:"",color:"",size:"",line:"",pairs:""};save();render();alert("New inspection information cleared. Previous punches are retained.")
+}
+function backupJSON(){download("Footwear_QC_Backup_"+todayKey()+".json",JSON.stringify(data,null,2),"application/json")}
+function restoreJSON(ev){
+let f=ev.target.files[0];if(!f)return;let rd=new FileReader();
+rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!x.info||!Array.isArray(x.records))throw Error();data=x;save();render();alert("Backup restored.")}catch(e){alert("Invalid backup file.")}};
+rd.readAsText(f)
+}
+function tick(){
+let d=new Date();
+document.getElementById("clock").textContent=d.toLocaleTimeString();
+document.getElementById("today").textContent=d.toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+if(window.lastDay!==todayKey()){window.lastDay=todayKey();render()}
+}
+tick();setInterval(tick,1000);render();
+</script>
+</body>
+</html>
